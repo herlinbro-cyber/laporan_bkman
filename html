@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIAPBK Madrasah - Aplikasi Bimbingan & Konseling</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- HEADER PORTAL GURU BK -->
+  <header class="bg-emerald-800 text-white shadow no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Logo Kementerian Agama (Ikhlas Beramal) -->
+        <div id="header-logo-box" class="w-11 h-11 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
+          <svg id="default-kemenag-logo" viewBox="0 0 100 100" class="w-full h-full">
+            <circle cx="50" cy="50" r="46" fill="#065f46" stroke="#d97706" stroke-width="4"/>
+            <polygon points="50,18 58,40 82,40 62,54 70,76 50,62 30,76 38,54 18,40 42,40" fill="#fbbf24"/>
+            <text x="50" y="90" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">KEMENAG</text>
+          </svg>
+          <img id="custom-logo-preview" src="" alt="Logo Madrasah" class="hidden w-full h-full object-contain" />
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">SIAPBK Madrasah</h1>
+          <p class="text-xs text-emerald-100">Sistem Informasi & Administrasi Layanan Bimbingan Konseling</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <span id="db-status" class="bg-emerald-950/70 border border-emerald-500/40 px-3 py-1.5 rounded-full">
+          Menghubungkan Firebase...
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigasi Tab -->
+    <nav class="bg-emerald-900/90 border-t border-emerald-700">
+      <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto text-sm">
+        <button onclick="switchTab('jurnal')" id="tab-jurnal" class="tab-btn px-4 py-2.5 font-semibold border-b-2 border-amber-400 text-amber-300 whitespace-nowrap">
+          Jurnal Layanan & Cetak RPL
+        </button>
+        <button onclick="switchTab('siswa')" id="tab-siswa" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-transparent text-emerald-100 hover:text-white whitespace-nowrap">
+          Master Data Siswa & Kelas
+        </button>
+        <button onclick="switchTab('rekap')" id="tab-rekap" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-transparent text-emerald-100 hover:text-white whitespace-nowrap">
+          Rekap Bulanan & Kop Surat
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+
+    <!-- TAB 1: JURNAL LAYANAN & CETAK RPL -->
+    <section id="section-jurnal" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Form Input Layanan -->
+      <div class="lg:col-span-5 bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit">
+        <h2 class="text-base font-bold text-emerald-800 border-b pb-2 mb-4">Catat Layanan Bimbingan / Konseling</h2>
+
+        <form id="form-layanan" class="space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium mb-1">Tanggal Layanan</label>
+              <input type="date" id="tanggal" required class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Bidang Bimbingan</label>
+              <select id="bidang" class="w-full border rounded-lg px-3 py-2">
+                <option value="Pribadi">Pribadi</option>
+                <option value="Sosial">Sosial</option>
+                <option value="Belajar">Belajar</option>
+                <option value="Karir">Karir</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium mb-1">Jenis Layanan</label>
+            <select id="jenis-layanan" onchange="handleJenisLayananChange()" class="w-full border rounded-lg px-3 py-2">
+              <option value="Konseling Individu">Konseling Individu</option>
+              <option value="Konseling Kelompok">Konseling Kelompok</option>
+              <option value="Bimbingan Kelompok">Bimbingan Kelompok</option>
+              <option value="Bimbingan Klasikal">Bimbingan Klasikal</option>
+              <option value="Home Visit">Konsultasi / Kunjungan Rumah (Home Visit)</option>
+              <option value="Mediasi">Mediasi</option>
+            </select>
+          </div>
+
+          <!-- Pemilih Kelas & Siswa Dinamis -->
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2.5">
+            <div>
+              <label class="block font-medium text-xs text-slate-600 mb-1">Pilih Kelas (dari Master Data)</label>
+              <select id="select-kelas-sumber" onchange="renderSasaranSiswa()" class="w-full border rounded-lg px-3 py-1.5 bg-white">
+                <option value="">-- Pilih Kelas --</option>
+              </select>
+            </div>
+
+            <!-- Mode 1 Siswa (Individu / Home Visit / Mediasi) -->
+            <div id="box-single-siswa">
+              <label class="block font-medium text-xs text-slate-600 mb-1">Nama Siswa</label>
+              <select id="select-siswa-tunggal" onchange="syncSingleSiswa()" class="w-full border rounded-lg px-3 py-1.5 bg-white mb-1.5">
+                <option value="">-- Pilih Siswa atau ketik manual di bawah --</option>
+              </select>
+              <input type="text" id="input-siswa" required placeholder="Nama siswa / peserta layanan" class="w-full border rounded-lg px-3 py-1.5 bg-white" />
+              <input type="text" id="input-kelas" required placeholder="Kelas (contoh: X MIA 1)" class="w-full border rounded-lg px-3 py-1.5 bg-white mt-1.5" />
+            </div>
+
+            <!-- Mode Multi Siswa (Kelompok) -->
+            <div id="box-multi-siswa" class="hidden">
+              <label class="block font-medium text-xs text-slate-600 mb-1">Centang Anggota Kelompok</label>
+              <div id="list-checkbox-siswa" class="max-h-36 overflow-y-auto border rounded-lg p-2 bg-white space-y-1 text-xs"></div>
+            </div>
+
+            <!-- Mode Multi Kelas (Klasikal / Kelas Besar) -->
+            <div id="box-multi-kelas" class="hidden">
+              <label class="block font-medium text-xs text-slate-600 mb-1">Centang Kelas Sasaran</label>
+              <div id="list-checkbox-kelas" class="max-h-32 overflow-y-auto border rounded-lg p-2 bg-white space-y-1 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Kolom Khusus Home Visit (Orang Tua / Wali) -->
+          <div id="box-home-visit" class="hidden bg-amber-50 p-3 rounded-lg border border-amber-300 space-y-2">
+            <p class="font-semibold text-xs text-amber-900">Data Kunjungan Rumah (Home Visit)</p>
+            <input type="text" id="nama-ortu" placeholder="Nama Orang Tua / Wali" class="w-full border rounded-lg px-3 py-1.5 bg-white" />
+            <input type="text" id="kontak-ortu" placeholder="No. HP / Hubungan Keluarga" class="w-full border rounded-lg px-3 py-1.5 bg-white" />
+            <input type="text" id="alamat-kunjungan" placeholder="Alamat Rumah yang Dikunjungi" class="w-full border rounded-lg px-3 py-1.5 bg-white" />
+          </div>
+
+          <div>
+            <label class="block font-medium mb-1">Topik / Permasalahan & Tindak Lanjut</label>
+            <textarea id="keterangan" rows="3" required placeholder="Tuliskan uraian layanan, hasil, dan rencana tindak lanjut..." class="w-full border rounded-lg px-3 py-2"></textarea>
+          </div>
+
+          <!-- Sisip Foto Dokumentasi -->
+          <div>
+            <label class="block font-medium mb-1">Foto Dokumentasi Kegiatan (Opsional)</label>
+            <input type="file" id="foto-input" accept="image/*" onchange="handleFotoUpload(event)" class="w-full text-xs border rounded-lg p-1.5 bg-slate-50" />
+            <img id="foto-preview" src="" alt="Preview Foto" class="hidden mt-2 h-28 rounded-lg object-cover border" />
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-lg transition">
+            Simpan ke Firebase
+          </button>
+        </form>
+      </div>
+
+      <!-- Tabel Riwayat Layanan -->
+      <div class="lg:col-span-7 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3 mb-4">
+          <h2 class="text-base font-bold text-emerald-800">Riwayat Layanan & Cetak RPL</h2>
+          <span id="badge-jumlah" class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full">0 Data</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b">
+                <th class="p-2.5">Tanggal</th>
+                <th class="p-2.5">Sasaran & Kelas</th>
+                <th class="p-2.5">Bidang / Layanan</th>
+                <th class="p-2.5">Foto</th>
+                <th class="p-2.5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-layanan" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MASTER DATA SISWA & KELAS -->
+    <section id="section-siswa" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-5">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+        <div>
+          <h2 class="text-lg font-bold text-emerald-800">Master Data Siswa per Kelas</h2>
+          <p class="text-xs text-slate-500">Salin-tempel daftar nama siswa per baris dari Excel lalu simpan ke database.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div>
+          <label class="block font-medium mb-1">Nama Kelas</label>
+          <input type="text" id="master-nama-kelas" placeholder="Contoh: X MIA 1" class="w-full border rounded-lg px-3 py-2" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block font-medium mb-1">Daftar Nama Siswa (1 nama per baris)</label>
+          <textarea id="master-daftar-siswa" rows="5" placeholder="Ahmad Fauzi&#10;Nurul Hidayah&#10;Rahmatullah" class="w-full border rounded-lg px-3 py-2"></textarea>
+        </div>
+      </div>
+      <button onclick="simpanKelasMaster()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2 rounded-lg">
+        Simpan Data Kelas
+      </button>
+
+      <div id="daftar-kelas-master" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2"></div>
+    </section>
+
+    <!-- TAB 3: REKAP BULANAN & PENGATURAN KOP -->
+    <section id="section-rekap" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-xl border">
+        <div>
+          <label class="block font-medium mb-1">Nama Madrasah</label>
+          <input type="text" id="kop-madrasah" value="MAN BANTAENG" class="w-full border rounded-lg px-3 py-2 bg-white" />
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Alamat Madrasah</label>
+          <input type="text" id="kop-alamat" value="Jl. Pendidikan / Kab. Bantaeng, Sulawesi Selatan" class="w-full border rounded-lg px-3 py-2 bg-white" />
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Nama & NIP Guru BK</label>
+          <input type="text" id="kop-gurubk" value="Herlin, S.Pd" class="w-full border rounded-lg px-3 py-2 bg-white" />
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Nama & NIP Kepala Madrasah</label>
+          <input type="text" id="kop-kepsek" value="Kepala Madrasah" class="w-full border rounded-lg px-3 py-2 bg-white" />
+        </div>
+        <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div class="flex items-center gap-3">
+            <label class="text-xs font-medium">Upload Logo Custom (Opsional):</label>
+            <input type="file" accept="image/*" onchange="handleCustomLogo(event)" class="text-xs" />
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="month" id="filter-bulan" onchange="renderRekapPreview()" class="border rounded-lg px-3 py-1.5 text-sm bg-white" />
+            <button onclick="downloadRekapWord()" class="bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+              Unduh Rekap Word (.doc)
+            </button>
+            <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+              Cetak / PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pratinjau Rekap Bulanan -->
+      <div id="area-cetak-rekap" class="border p-6 rounded-xl bg-white">
+        <div id="kop-surat-container"></div>
+        <h3 class="text-center font-bold text-base uppercase mt-4 mb-3">Rekapitulasi Layanan Bimbingan & Konseling</h3>
+        <div id="rekap-tabel-container" class="overflow-x-auto text-xs"></div>
+        <div id="ttd-container" class="mt-8 grid grid-cols-2 gap-6 text-xs text-center"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL CETAK RPL -->
+  <div id="modal-rpl" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-3 no-print">
+        <h3 class="font-bold text-emerald-800">Rencana Pelaksanaan Layanan (RPL)</h3>
+        <div class="flex gap-2">
+          <button onclick="downloadRPLWord()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+            Unduh Word (.doc)
+          </button>
+          <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+            Cetak / PDF
+          </button>
+          <button onclick="tutupModalRPL()" class="bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold px-3 py-1.5 rounded-lg">
+            Tutup
+          </button>
+        </div>
+      </div>
+      <div id="rpl-konten-cetak" class="text-sm"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot, query, orderBy,
+      deleteDoc, doc, setDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // KONFIGURASI FIREBASE MILIK BAPAK
+    const customFirebaseConfig = {
+      apiKey: "AIzaSyBOBTrK6-EYuD8OP7qCGWsXYcB6e_c6kG8",
+      authDomain: "aplikasi-bk-man.firebaseapp.com",
+      projectId: "aplikasi-bk-man",
+      storageBucket: "aplikasi-bk-man.firebasestorage.app",
+      messagingSenderId: "468725802711",
+      appId: "1:468725802711:web:64ce55c6724b543c95b292",
+      measurementId: "G-8JQL9D1047"
+    };
+
+    const app = initializeApp(customFirebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let dataLayanan = [];
+    let dataKelasMaster = {};
+    let fotoBase64 = "";
+    let customLogoBase64 = "";
+    let rplAktif = null;
+
+    // Set tanggal hari ini & bulan ini secara default
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("tanggal").value = today;
+    document.getElementById("filter-bulan").value = today.slice(0, 7);
+
+    async function initFirebase() {
+      const statusEl = document.getElementById("db-status");
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          statusEl.textContent = "Terhubung: Firestore (aplikasi-bk-man)";
+          statusEl.className = "bg-emerald-600 text-white px-3 py-1.5 rounded-full font-medium";
+          mulaiSinkronisasiData();
+        }
+      });
+
+      try {
+        await signInAnonymously(auth);
+      } catch (err) {
+        statusEl.textContent = "Mode Lokal (Cek Auth Firebase)";
+        statusEl.className = "bg-amber-600 text-white px-3 py-1.5 rounded-full font-medium";
+        console.warn("Anonymous auth:", err.message);
+        mulaiSinkronisasiData();
+      }
+    }
+
+    function mulaiSinkronisasiData() {
+      const qLayanan = query(collection(db, "siapbk_layanan"), orderBy("tanggal", "desc"));
+      onSnapshot(qLayanan, (snapshot) => {
+        dataLayanan = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderTabelLayanan();
+        renderRekapPreview();
+      });
+
+      onSnapshot(collection(db, "siapbk_kelas"), (snapshot) => {
+        const mapKelas = {};
+        snapshot.docs.forEach((d) => {
+          mapKelas[d.id] = d.data();
+        });
+        dataKelasMaster = mapKelas;
+        renderMasterKelasUI();
+        populateSelectKelas();
+      });
+    }
+
+    window.switchTab = function (tabName) {
+      ["jurnal", "siswa", "rekap"].forEach((t) => {
+        document.getElementById(`section-${t}`).classList.toggle("hidden", t !== tabName);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          btn.className = "tab-btn px-4 py-2.5 font-semibold border-b-2 border-amber-400 text-amber-300 whitespace-nowrap";
+        } else {
+          btn.className = "tab-btn px-4 py-2.5 font-medium border-b-2 border-transparent text-emerald-100 hover:text-white whitespace-nowrap";
+        }
+      });
+      if (tabName === "rekap") renderRekapPreview();
+    };
+
+    window.handleJenisLayananChange = function () {
+      const jenis = document.getElementById("jenis-layanan").value;
+      const boxSingle = document.getElementById("box-single-siswa");
+      const boxMultiSiswa = document.getElementById("box-multi-siswa");
+      const boxMultiKelas = document.getElementById("box-multi-kelas");
+      const boxHomeVisit = document.getElementById("box-home-visit");
+
+      boxHomeVisit.classList.toggle("hidden", jenis !== "Home Visit");
+
+      if (jenis === "Bimbingan Klasikal") {
+        boxSingle.classList.add("hidden");
+        boxMultiSiswa.classList.add("hidden");
+        boxMultiKelas.classList.remove("hidden");
+        document.getElementById("input-siswa").required = false;
+        document.getElementById("input-kelas").required = false;
+      } else if (jenis === "Konseling Kelompok" || jenis === "Bimbingan Kelompok") {
+        boxSingle.classList.add("hidden");
+        boxMultiSiswa.classList.remove("hidden");
+        boxMultiKelas.classList.add("hidden");
+        document.getElementById("input-siswa").required = false;
+        document.getElementById("input-kelas").required = false;
+      } else {
+        boxSingle.classList.remove("hidden");
+        boxMultiSiswa.classList.add("hidden");
+        boxMultiKelas.classList.add("hidden");
+        document.getElementById("input-siswa").required = true;
+        document.getElementById("input-kelas").required = true;
+      }
+      renderSasaranSiswa();
+    };
+
+    function populateSelectKelas() {
+      const sel = document.getElementById("select-kelas-sumber");
+      const currentVal = sel.value;
+      sel.innerHTML = `<option value="">-- Pilih Kelas --</option>`;
+      Object.keys(dataKelasMaster).sort().forEach((kelasId) => {
+        const namaKelas = dataKelasMaster[kelasId].namaKelas || kelasId;
+        sel.innerHTML += `<option value="${kelasId}">${namaKelas}</option>`;
+      });
+      if (currentVal) sel.value = currentVal;
+      renderSasaranSiswa();
+    }
+
+    window.renderSasaranSiswa = function () {
+      const jenis = document.getElementById("jenis-layanan").value;
+      const kelasId = document.getElementById("select-kelas-sumber").value;
+      const selectTunggal = document.getElementById("select-siswa-tunggal");
+      const listCheckSiswa = document.getElementById("list-checkbox-siswa");
+      const listCheckKelas = document.getElementById("list-checkbox-kelas");
+
+      selectTunggal.innerHTML = `<option value="">-- Pilih Siswa dari Kelas --</option>`;
+      if (kelasId && dataKelasMaster[kelasId]) {
+        const namaKelas = dataKelasMaster[kelasId].namaKelas || kelasId;
+        document.getElementById("input-kelas").value = namaKelas;
+        (dataKelasMaster[kelasId].siswa || []).forEach((s) => {
+          selectTunggal.innerHTML += `<option value="${s}">${s}</option>`;
+        });
+      }
+
+      // Checkbox anggota kelompok (bisa dari kelas terpilih atau semua kelas)
+      let kandidatSiswa = [];
+      if (kelasId && dataKelasMaster[kelasId]) {
+        const nk = dataKelasMaster[kelasId].namaKelas || kelasId;
+        kandidatSiswa = (dataKelasMaster[kelasId].siswa || []).map((s) => `${s} (${nk})`);
+      } else {
+        Object.keys(dataKelasMaster).sort().forEach((k) => {
+          const nk = dataKelasMaster[k].namaKelas || k;
+          (dataKelasMaster[k].siswa || []).forEach((s) => kandidatSiswa.push(`${s} (${nk})`));
+        });
+      }
+
+      listCheckSiswa.innerHTML = kandidatSiswa.length
+        ? kandidatSiswa.map((item, idx) => `
+            <label class="flex items-center gap-2 py-0.5 cursor-pointer">
+              <input type="checkbox" class="chk-anggota" value="${item}" id="chk-s-${idx}" />
+              <span>${item}</span>
+            </label>
+          `).join("")
+        : `<p class="text-slate-400">Belum ada data siswa di Master Data Siswa.</p>`;
+
+      // Checkbox kelas besar / klasikal
+      const semuaKelas = Object.keys(dataKelasMaster).sort();
+      listCheckKelas.innerHTML = semuaKelas.length
+        ? semuaKelas.map((k) => {
+            const nk = dataKelasMaster[k].namaKelas || k;
+            const jml = (dataKelasMaster[k].siswa || []).length;
+            return `
+              <label class="flex items-center gap-2 py-0.5 cursor-pointer">
+                <input type="checkbox" class="chk-kelas-besar" value="${nk} (${jml} siswa)" ${k === kelasId ? "checked" : ""} />
+                <span>${nk} <span class="text-slate-400">(${jml} siswa)</span></span>
+              </label>
+            `;
+          }).join("")
+        : `<p class="text-slate-400">Tambahkan kelas di tab Master Data Siswa.</p>`;
+
+      if (jenis === "Bimbingan Klasikal" || jenis === "Konseling Kelompok" || jenis === "Bimbingan Kelompok") {
+        sinkronRingkasanKelompok();
+      }
+    };
+
+    window.syncSingleSiswa = function () {
+      const val = document.getElementById("select-siswa-tunggal").value;
+      if (val) document.getElementById("input-siswa").value = val;
+    };
+
+    document.addEventListener("change", (e) => {
+      if (e.target.classList.contains("chk-anggota") || e.target.classList.contains("chk-kelas-besar")) {
+        sinkronRingkasanKelompok();
+      }
+    });
+
+    function sinkronRingkasanKelompok() {
+      const jenis = document.getElementById("jenis-layanan").value;
+      if (jenis === "Bimbingan Klasikal") {
+        const terpilih = Array.from(document.querySelectorAll(".chk-kelas-besar:checked")).map((el) => el.value);
+        document.getElementById("input-siswa").value = terpilih.join(", ") || "Kelas Sasaran";
+        document.getElementById("input-kelas").value = terpilih.length ? `${terpilih.length} Kelas` : "-";
+      } else if (jenis === "Konseling Kelompok" || jenis === "Bimbingan Kelompok") {
+        const terpilih = Array.from(document.querySelectorAll(".chk-anggota:checked")).map((el) => el.value);
+        document.getElementById("input-siswa").value = terpilih.join(", ") || "Anggota Kelompok";
+        const kelasSumber = document.getElementById("select-kelas-sumber");
+        const namaKelas = kelasSumber.selectedOptions[0]?.text || "Lintas Kelas";
+        document.getElementById("input-kelas").value = namaKelas;
+      }
+    }
+
+    window.handleFotoUpload = function (event) {
+      const file = event.target.files[0];
+      if (!file) {
+        fotoBase64 = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          fotoBase64 = canvas.toDataURL("image/jpeg", 0.72);
+          const prev = document.getElementById("foto-preview");
+          prev.src = fotoBase64;
+          prev.classList.remove("hidden");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleCustomLogo = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        customLogoBase64 = e.target.result;
+        document.getElementById("default-kemenag-logo").classList.add("hidden");
+        const img = document.getElementById("custom-logo-preview");
+        img.src = customLogoBase64;
+        img.classList.remove("hidden");
+        renderRekapPreview();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById("form-layanan").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      sinkronRingkasanKelompok();
+
+      const payload = {
+        tanggal: document.getElementById("tanggal").value,
+        bidang: document.getElementById("bidang").value,
+        jenisLayanan: document.getElementById("jenis-layanan").value,
+        sasaran: document.getElementById("input-siswa").value.trim(),
+        kelas: document.getElementById("input-kelas").value.trim(),
+        namaOrtu: document.getElementById("nama-ortu").value.trim(),
+        kontakOrtu: document.getElementById("kontak-ortu").value.trim(),
+        alamatKunjungan: document.getElementById("alamat-kunjungan").value.trim(),
+        keterangan: document.getElementById("keterangan").value.trim(),
+        foto: fotoBase64,
+        createdAt: serverTimestamp()
+      };
+
+      try {
+        await addDoc(collection(db, "siapbk_layanan"), payload);
+        e.target.reset();
+        document.getElementById("tanggal").value = today;
+        fotoBase64 = "";
+        document.getElementById("foto-preview").classList.add("hidden");
+        handleJenisLayananChange();
+        alert("Data layanan BK berhasil disimpan ke Firebase.");
+      } catch (err) {
+        alert("Gagal menyimpan ke Firebase: " + err.message);
+      }
+    });
+
+    function renderTabelLayanan() {
+      const tbody = document.getElementById("tbody-layanan");
+      document.getElementById("badge-jumlah").textContent = `${dataLayanan.length} Data`;
+
+      if (!dataLayanan.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada catatan layanan BK.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = dataLayanan.map((item) => `
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="p-2.5 whitespace-nowrap font-medium">${item.tanggal || "-"}</td>
+          <td class="p-2.5">
+            <div class="font-semibold text-slate-800">${item.sasaran || "-"}</div>
+            <div class="text-xs text-slate-500">Kelas: ${item.kelas || "-"}</div>
+            ${item.namaOrtu ? `<div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 mt-1">Wali: ${item.namaOrtu}</div>` : ""}
+          </td>
+          <td class="p-2.5">
+            <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-semibold px-2 py-0.5 rounded">${item.bidang}</span>
+            <div class="text-xs text-slate-600 mt-1">${item.jenisLayanan}</div>
+          </td>
+          <td class="p-2.5">
+            ${item.foto
+              ? `<img src="${item.foto}" alt="Dokumentasi" class="w-14 h-14 object-cover rounded border" />`
+              : `<span class="text-xs text-slate-400">-</span>`
+            }
+          </td>
+          <td class="p-2.5 text-center space-y-1 whitespace-nowrap">
+            <button onclick="bukaRPL('${item.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs px-2.5 py-1 rounded block mx-auto">
+              Cetak RPL
+            </button>
+            <button onclick="hapusLayanan('${item.id}')" class="text-red-600 hover:underline text-xs block mx-auto">
+              Hapus
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    window.hapusLayanan = async function (id) {
+      if (!confirm("Hapus catatan layanan ini dari database?")) return;
+      await deleteDoc(doc(db, "siapbk_layanan", id));
+    };
+
+    window.simpanKelasMaster = async function () {
+      const namaKelas = document.getElementById("master-nama-kelas").value.trim();
+      const rawSiswa = document.getElementById("master-daftar-siswa").value
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (!namaKelas || !rawSiswa.length) {
+        alert("Isi nama kelas dan minimal satu nama siswa.");
+        return;
+      }
+
+      const docId = namaKelas.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      await setDoc(doc(db, "siapbk_kelas", docId), {
+        namaKelas,
+        siswa: rawSiswa
+      });
+
+      document.getElementById("master-nama-kelas").value = "";
+      document.getElementById("master-daftar-siswa").value = "";
+      alert(`Data kelas ${namaKelas} (${rawSiswa.length} siswa) berhasil disimpan.`);
+    };
+
+    function renderMasterKelasUI() {
+      const container = document.getElementById("daftar-kelas-master");
+      const keys = Object.keys(dataKelasMaster).sort();
+      if (!keys.length) {
+        container.innerHTML = `<p class="text-sm text-slate-400">Belum ada data kelas tersimpan.</p>`;
+        return;
+      }
+
+      container.innerHTML = keys.map((k) => {
+        const d = dataKelasMaster[k];
+        return `
+          <div class="border rounded-xl p-4 bg-slate-50">
+            <div class="flex justify-between items-center border-b pb-2 mb-2">
+              <h3 class="font-bold text-emerald-800">${d.namaKelas}</h3>
+              <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">${(d.siswa || []).length} siswa</span>
+            </div>
+            <ul class="text-xs space-y-1 max-h-36 overflow-y-auto text-slate-700 list-decimal pl-4">
+              ${(d.siswa || []).map((s) => `<li>${s}</li>`).join("")}
+            </ul>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function getKopHTML() {
+      const madrasah = document.getElementById("kop-madrasah").value || "MADRASAH";
+      const alamat = document.getElementById("kop-alamat").value || "";
+      const logoSrc = customLogoBase64 || "";
+      const logoImgTag = logoSrc
+        ? `<img src="${logoSrc}" style="width:68px;height:68px;object-fit:contain;" />`
+        : `<div style="width:68px;height:68px;border-radius:999px;background:#065f46;color:#fbbf24;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;text-align:center;border:3px solid #d97706;">KEMENAG</div>`;
+
+      return `
+        <div style="display:flex;align-items:center;gap:16px;border-bottom:3px double #065f46;padding-bottom:10px;">
+          ${logoImgTag}
+          <div style="flex:1;text-align:center;">
+            <div style="font-size:12px;font-weight:bold;letter-spacing:1px;">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>
+            <div style="font-size:17px;font-weight:bold;color:#065f46;">${madrasah}</div>
+            <div style="font-size:11px;color:#475569;">${alamat}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getTTDHTML(tanggalStr = today) {
+      const guruBK = document.getElementById("kop-gurubk").value || "Guru BK";
+      const kepsek = document.getElementById("kop-kepsek").value || "Kepala Madrasah";
+      return `
+        <div>
+          <p>Mengetahui,</p>
+          <p style="font-weight:bold;">Kepala Madrasah</p>
+          <div style="height:60px;"></div>
+          <p style="font-weight:bold;text-decoration:underline;">${kepsek}</p>
+        </div>
+        <div>
+          <p>Bantaeng, ${tanggalStr}</p>
+          <p style="font-weight:bold;">Guru Bimbingan & Konseling</p>
+          <div style="height:60px;"></div>
+          <p style="font-weight:bold;text-decoration:underline;">${guruBK}</p>
+        </div>
+      `;
+    }
+
+    window.bukaRPL = function (id) {
+      const item = dataLayanan.find((d) => d.id === id);
+      if (!item) return;
+      rplAktif = item;
+
+      const homeVisitInfo = item.namaOrtu
+        ? `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">Orang Tua / Wali</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${item.namaOrtu} ${item.kontakOrtu ? `(${item.kontakOrtu})` : ""}</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">Alamat Kunjungan</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${item.alamatKunjungan || "-"}</td>
+          </tr>
+        `
+        : "";
+
+      const fotoBlock = item.foto
+        ? `<div style="margin-top:12px;"><p style="font-weight:bold;font-size:12px;margin-bottom:4px;">Dokumentasi Kegiatan:</p><img src="${item.foto}" style="max-height:200px;border-radius:6px;border:1px solid #cbd5e1;" /></div>`
+        : "";
+
+      document.getElementById("rpl-konten-cetak").innerHTML = `
+        ${getKopHTML()}
+        <h3 style="text-align:center;font-weight:bold;margin:14px 0;text-transform:uppercase;">Rencana Pelaksanaan Layanan (RPL)</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;width:30%;font-weight:bold;">Tanggal Pelaksanaan</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${item.tanggal}</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">Bidang Bimbingan</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${item.bidang}</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">Jenis Layanan</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${item.jenisLayanan}</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">Sasaran / Peserta</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${item.sasaran} (${item.kelas})</td>
+          </tr>
+          ${homeVisitInfo}
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">Uraian Layanan & Tindak Lanjut</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${item.keterangan}</td>
+          </tr>
+        </table>
+        ${fotoBlock}
+        <div style="margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:12px;text-align:center;">
+          ${getTTDHTML(item.tanggal)}
+        </div>
+      `;
+
+      document.getElementById("modal-rpl").classList.remove("hidden");
+    };
+
+    window.tutupModalRPL = function () {
+      document.getElementById("modal-rpl").classList.add("hidden");
+    };
+
+    function exportHTMLToWord(filename, innerHTMLContent) {
+      const htmlDoc = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>${filename}</title></head>
+        <body style="font-family:Arial,sans-serif;">${innerHTMLContent}</body>
+        </html>
+      `;
+      const blob = new Blob(["\ufeff", htmlDoc], { type: "application/msword" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.downloadRPLWord = function () {
+      if (!rplAktif) return;
+      const content = document.getElementById("rpl-konten-cetak").innerHTML;
+      exportHTMLToWord(`RPL_${rplAktif.tanggal}_${rplAktif.jenisLayanan.replace(/\s+/g, "_")}.doc`, content);
+    };
+
+    window.renderRekapPreview = function () {
+      const bulan = document.getElementById("filter-bulan").value;
+      document.getElementById("kop-surat-container").innerHTML = getKopHTML();
+
+      const filtered = bulan
+        ? dataLayanan.filter((d) => (d.tanggal || "").startsWith(bulan))
+        : dataLayanan;
+
+      const rows = filtered.length
+        ? filtered.map((d, idx) => `
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${idx + 1}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;">${d.tanggal}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;">${d.bidang} / ${d.jenisLayanan}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;">${d.sasaran} (${d.kelas})${d.namaOrtu ? `<br/>Wali: ${d.namaOrtu}` : ""}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;">${d.keterangan}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${d.foto ? `<img src="${d.foto}" style="width:54px;height:54px;object-fit:cover;" />` : "-"}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:12px;text-align:center;color:#64748b;">Tidak ada layanan pada periode ${bulan || "ini"}.</td></tr>`;
+
+      document.getElementById("rekap-tabel-container").innerHTML = `
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1;padding:6px;">No</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Tanggal</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Bidang & Layanan</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Sasaran / Kelas</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Uraian & Tindak Lanjut</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Foto</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      document.getElementById("ttd-container").innerHTML = getTTDHTML(today);
+    };
+
+    window.downloadRekapWord = function () {
+      const bulan = document.getElementById("filter-bulan").value || "Semua";
+      const content = document.getElementById("area-cetak-rekap").innerHTML;
+      exportHTMLToWord(`Rekap_Layanan_BK_${bulan}.doc`, content);
+    };
+
+    initFirebase();
+  </script>
+</body>
+</html>
